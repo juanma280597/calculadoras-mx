@@ -19,6 +19,10 @@ Sitio estático de calculadoras laborales para México, publicado con GitHub Pag
 4. **Sin dependencias de frontend:** HTML, CSS y JavaScript puro para mantener carga rápida.
 5. **Estimación, no dictamen:** nóminas y conflictos laborales reales pueden depender de datos no capturados aquí.
 
+## Asistente con IA (opcional, apagado por defecto)
+
+Botón «Explícame mi resultado» y caja de preguntas en cada calculadora, con Gemini (capa gratuita) a través de un Worker propio. Hasta que se despliegue el Worker y se ponga su URL en `ai-config.js`, el sitio no cambia. Detalles y pasos en [`ai-worker/README.md`](ai-worker/README.md).
+
 ## Desarrollo y pruebas
 
 No hay dependencias externas de Node. Para ejecutar las pruebas:
