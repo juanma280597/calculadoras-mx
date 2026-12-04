@@ -36,10 +36,10 @@ test('mount no hace nada (función apagada) cuando el endpoint está vacío', ()
   assert.equal(ai.mount({}, undefined), null);
 });
 
-test('ai-config.js viene apagado por defecto y ninguna página incluye claves', () => {
+test('ai-config.js apunta solo al Worker propio (https) y ninguna página incluye claves', () => {
   const root = path.join(__dirname, '..');
   const cfg = fs.readFileSync(path.join(root, 'ai-config.js'), 'utf8');
-  assert.match(cfg, /endpoint:\s*""/);
+  assert.match(cfg, /endpoint:\s*(""|"https:\/\/calculadoras-mx-ia\.[a-z0-9-]+\.workers\.dev\/api\/explain")/);
   for (const f of fs.readdirSync(root).filter((n) => /\.(html|js)$/.test(n))) {
     const s = fs.readFileSync(path.join(root, f), 'utf8');
     assert.ok(!/AIza[0-9A-Za-z_-]{20,}/.test(s), `${f} no debe contener una clave de Google`);
