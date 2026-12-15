@@ -1,0 +1,15 @@
+name = "calculadoras-mx-ia"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+# Variables NO secretas (opcionales). La clave se agrega como SECRETO, no aquí:
+#   npx wrangler secret put GEMINI_API_KEY
+[vars]
+ALLOWED_ORIGINS = "https://juanma280597.github.io"
+# GEMINI_MODEL = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+
+# Opcional: límite de uso compartido entre instancias (crea el KV y descomenta).
+# [[kv_namespaces]]
+# binding = "RATE_LIMIT_KV"
+# id = "<ID_DEL_KV>"

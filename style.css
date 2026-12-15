@@ -15,3 +15,13 @@
 .note{margin-top:13px;padding:12px 13px;border-left:3px solid var(--accent);border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:.79rem}.content-card{margin-top:16px;padding:20px}.content-card h2{margin:22px 0 7px;font-size:1.08rem;letter-spacing:-.02em}.content-card h2:first-of-type{margin-top:10px}.content-card p{margin:0 0 12px;color:var(--muted);font-size:.91rem}.content-card a{color:var(--accent);font-weight:700}.updated{display:inline-flex!important;margin:0 0 4px!important;padding:5px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:.72rem!important;font-weight:700}.source-list{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}.source-list a,.text-link{display:inline-flex;align-items:center;gap:7px;text-decoration:none}.source-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}.site-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin:22px 0 28px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.76rem}.site-footer a{color:var(--accent);font-weight:700;text-decoration:none}.footer-links{display:flex;gap:12px}.mini{font-size:.78rem;color:var(--muted)}.noscript{position:fixed;left:12px;right:12px;bottom:12px;padding:12px;border-radius:12px;background:#7f1d1d;color:#fff;text-align:center;font-weight:700;z-index:20}
 @media(max-width:560px){.shell{width:min(100% - 20px,760px)}.site-header{padding-top:12px}.site-header>.badge{display:none}.hero{padding-top:24px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.nav-pills a{font-size:.77rem;padding:9px 5px}.calc-card,.content-card{padding:16px}.tool-card{grid-template-columns:auto 1fr;padding:16px}.arrow{display:none}.action-row,.result-actions{justify-content:stretch}.action-row .btn,.result-actions .secondary-button{width:100%}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Asistente con IA (solo visible cuando ai-config.js tiene un endpoint) */
+.ai-box{margin-top:1rem;padding:1rem;border:1px solid var(--line,#d8e2dc);border-radius:14px;background:var(--surface-2,rgba(8,122,75,.05))}
+.ai-box h3{margin:0 0 .4rem;font-size:1.05rem}
+.ai-note{font-size:.85rem;opacity:.8;margin:.4rem 0}
+.ai-ask label{display:block;font-weight:600;margin:.6rem 0 .3rem}
+.ai-ask-row{display:flex;gap:.5rem;flex-wrap:wrap}
+.ai-ask-row input{flex:1 1 220px;min-width:0}
+.ai-out{white-space:pre-wrap;margin:.6rem 0;line-height:1.5}
+.ai-out.ai-fallback{opacity:.85;font-style:italic}
