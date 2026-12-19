@@ -47,9 +47,9 @@ test('ai-config.js apunta solo al Worker propio (https) y ninguna página incluy
   }
 });
 
-test('las 6 calculadoras cargan ai-config.js antes de ai-assistant.js y sus ids están mapeados', () => {
+test('las 5 calculadoras con IA cargan ai-config.js antes de ai-assistant.js y sus ids están mapeados', () => {
   const root = path.join(__dirname, '..');
-  const pages = ['sueldo-neto', 'finiquito-liquidacion', 'aguinaldo', 'vacaciones-prima-vacacional', 'horas-extra', 'ptu'];
+  const pages = ['sueldo-neto', 'aguinaldo', 'vacaciones-prima-vacacional', 'horas-extra', 'ptu'];
   for (const p of pages) {
     const s = fs.readFileSync(path.join(root, p + '.html'), 'utf8');
     const a = s.indexOf('ai-config.js'); const b = s.indexOf('ai-assistant.js');
@@ -57,4 +57,10 @@ test('las 6 calculadoras cargan ai-config.js antes de ai-assistant.js y sus ids 
     const id = (s.match(/id="([a-z]_res)"/) || [])[1];
     assert.ok(ai.TOOL_BY_RESULT_ID[id], `${p}: ${id} mapeado`);
   }
+});
+
+test('Finiquito usa la explicación local sin cargar el asistente remoto', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'finiquito-liquidacion.html'), 'utf8');
+  assert.doesNotMatch(html, /ai-(config|assistant)\.js/);
+  assert.match(html, /calc\.js.*finiquito-local\.js/s);
 });
