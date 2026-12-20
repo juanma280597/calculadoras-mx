@@ -6,8 +6,12 @@
   function explain() {
     if (!help.open) return;
     const total = result.querySelector(".big");
-    if (!total || !document.getElementById("f_sal").value) {
-      explanation.textContent = "Revisa el sueldo y las fechas de ingreso y salida para obtener una estimación.";
+    if (!total) {
+      explanation.textContent = "Elige fechas válidas de ingreso y salida.";
+      return;
+    }
+    if (!document.getElementById("f_sal").value) {
+      explanation.textContent = `El sueldo está vacío y se calcula como cero. El total estimado es ${total.textContent}. Captura tu sueldo mensual bruto para actualizarlo.`;
       return;
     }
 
@@ -40,4 +44,5 @@
     explain();
   });
   new MutationObserver(explain).observe(result, { childList: true });
+  explain();
 })();
