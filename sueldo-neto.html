@@ -18,6 +18,9 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"Calculadora de sueldo neto y bruto México 2026","url":"https://juanma280597.github.io/calculadoras-mx/sueldo-neto.html","applicationCategory":"FinanceApplication","operatingSystem":"Web","inLanguage":"es-MX","offers":{"@type":"Offer","price":"0","priceCurrency":"MXN"}}
 </script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Cuál es la diferencia entre sueldo bruto y sueldo neto?", "acceptedAnswer": {"@type": "Answer", "text": "El sueldo bruto es lo que se pacta antes de descuentos. El sueldo neto es lo que recibes después de restar el ISR retenido y la cuota obrera del IMSS. Esta calculadora estima ambos sentidos: del bruto al neto y del neto deseado al bruto mínimo."}}, {"@type": "Question", "name": "¿Qué es el subsidio al empleo y quién lo recibe?", "acceptedAnswer": {"@type": "Answer", "text": "Es un beneficio que reduce el ISR de trabajadores con ingresos mensuales de hasta $11,492.66. En esta herramienta es de $536.21 en enero de 2026 y de $535.65 de febrero a diciembre de 2026. Solo disminuye el ISR hasta cero; no se entrega como pago adicional cuando es mayor que el impuesto."}}, {"@type": "Question", "name": "¿Por qué se descuenta IMSS de mi sueldo?", "acceptedAnswer": {"@type": "Answer", "text": "La cuota obrera es la parte de las aportaciones al Seguro Social que corresponde al trabajador. Aquí se estima con el salario diario integrado, que incluye la parte proporcional de aguinaldo y prima vacacional, y con las cuotas obreras comunes."}}, {"@type": "Question", "name": "¿Los años en la empresa cambian mi sueldo neto?", "acceptedAnswer": {"@type": "Answer", "text": "Sí, un poco. Con más años cumplidos aumentan los días de vacaciones, sube el factor de integración y, con él, el SDI y la cuota estimada del IMSS, siempre que no se alcance el tope de 25 UMA."}}, {"@type": "Question", "name": "¿La calculadora incluye descuentos de Infonavit o FONACOT?", "acceptedAnswer": {"@type": "Answer", "text": "No. Solo resta el ISR retenido y el IMSS obrero estimado. Si tienes crédito de vivienda, FONACOT, pensión alimenticia u otros descuentos, tu neto real será menor que el estimado."}}]}
+</script>
 </head>
 <body>
 <div class="shell">
@@ -38,13 +41,85 @@
     <p class="note">El IMSS es una estimación con prestaciones mínimas de ley y cuotas obreras comunes. No incluye Infonavit, fondo de ahorro, préstamos, bonos variables ni otras deducciones. Si tu cuota diaria es exactamente el salario mínimo, la Ley del Seguro Social dispone que el patrón cubra íntegramente la cuota obrera; este caso especial no se activa automáticamente.</p>
   </section>
   <section class="content-card">
-    <p class="updated">Revisado el 31 de octubre de 2026</p>
+    <p class="updated">Revisado el 22 de diciembre de 2026</p>
     <h2>ISR mensual 2026</h2><p>La herramienta usa directamente la tarifa mensual del Anexo 8 de la RMF 2026. El modo neto→bruto evalúa por separado el tramo con subsidio y el tramo sin subsidio para no fallar en el salto que existe al rebasar el límite mensual.</p>
     <h2>Subsidio al empleo</h2><p>Se aplica a ingresos mensuales de hasta $11,492.66. Para enero se considera el porcentaje especial sobre la UMA 2025 y para febrero-diciembre el 15.02% de la UMA mensual 2026. El subsidio solo reduce el ISR hasta cero.</p>
+    <h2>Cómo se calcula el sueldo neto paso a paso</h2>
+    <p>La calculadora parte del sueldo mensual bruto y le resta dos conceptos: el ISR que se retiene y la cuota obrera del IMSS estimada. El orden es el siguiente:</p>
+    <ol>
+      <li><strong>ISR causado.</strong> Se ubica el sueldo bruto en la tarifa mensual del ISR 2026. A la cuota fija del renglón se suma el impuesto marginal: el excedente del bruto sobre el límite inferior del renglón, multiplicado por el porcentaje sobre el excedente de ese mismo renglón.</li>
+      <li><strong>Subsidio al empleo.</strong> Si el bruto es de hasta $11,492.66, corresponde un subsidio de $535.65 de febrero a diciembre de 2026, o de $536.21 en enero de 2026. Si el bruto rebasa ese límite, el subsidio es cero.</li>
+      <li><strong>ISR retenido.</strong> El subsidio solo reduce el ISR y nunca lo vuelve negativo: el subsidio aplicado es el menor entre el ISR causado y el subsidio, y el ISR retenido es el ISR causado menos ese subsidio aplicado.</li>
+      <li><strong>IMSS obrero estimado.</strong> Se obtiene el salario diario dividiendo el bruto entre 30 y se multiplica por el factor de integración, que suma el aguinaldo mínimo de 15 días y la prima vacacional del 25% sobre los días de vacaciones que corresponden según los años cumplidos. El resultado es el salario diario integrado (SDI), con tope de 25 UMA. Sobre el SDI por 30.4 días se aplica 2.375%, y si el SDI supera 3 UMA ($351.93) se agrega 0.40% sobre ese excedente, también por 30.4 días.</li>
+      <li><strong>Sueldo neto.</strong> Es el bruto menos el ISR retenido y menos el IMSS obrero estimado.</li>
+    </ol>
+    <p>En el modo inverso, cuando escribes el neto que quieres recibir, la herramienta busca el bruto más bajo que produce al menos ese neto. Revisa por separado la zona con subsidio y la zona sin subsidio, porque al pasar de $11,492.66 de bruto el subsidio desaparece y el neto puede bajar aunque el bruto suba.</p>
+
+    <h2>Ejemplo 1: sueldo bruto de $20,000 sin subsidio</h2>
+    <p>Datos: sueldo mensual bruto de $20,000, 0 años cumplidos en la empresa y periodo de febrero a diciembre de 2026.</p>
+    <ol>
+      <li><strong>ISR causado.</strong> $20,000 cae en el renglón que inicia en $17,533.65, con cuota fija de $1,856.84 y 21.36% sobre el excedente. El excedente es $20,000 − $17,533.65 = $2,466.35, y el impuesto marginal es $2,466.35 × 21.36% = $526.81. ISR causado: $1,856.84 + $526.81 = $2,383.65.</li>
+      <li><strong>Subsidio.</strong> $20,000 supera $11,492.66, así que el subsidio es $0.00 y el ISR retenido es $2,383.65.</li>
+      <li><strong>Salario diario.</strong> $20,000 ÷ 30 = $666.67.</li>
+      <li><strong>Factor de integración.</strong> Con 0 años cumplidos corresponden 12 días de vacaciones: 1 + (15 ÷ 365) + (12 × 25% ÷ 365) = 1.049315.</li>
+      <li><strong>SDI.</strong> $666.67 × 1.049315 = $699.54.</li>
+      <li><strong>Cuota IMSS.</strong> La base es $699.54 × 30.4 = $21,266.12, y el 2.375% da $505.07. Como el SDI supera 3 UMA, se suma el excedente: ($699.54 − $351.93) × 30.4 × 0.40% = $42.27. IMSS obrero estimado: $505.07 + $42.27 = $547.34.</li>
+      <li><strong>Sueldo neto.</strong> $20,000 − $2,383.65 − $547.34 = <strong>$17,069.01</strong>.</li>
+    </ol>
+    <table class="breakdown"><tbody>
+      <tr><td>Sueldo bruto</td><td>$20,000.00</td></tr>
+      <tr><td>ISR causado</td><td>−$2,383.65</td></tr>
+      <tr><td>Subsidio aplicado</td><td>+$0.00</td></tr>
+      <tr><td>ISR retenido</td><td>−$2,383.65</td></tr>
+      <tr><td>IMSS obrero estimado</td><td>−$547.34</td></tr>
+      <tr class="total"><td>Sueldo neto</td><td>$17,069.01</td></tr>
+    </tbody></table>
+
+    <h2>Ejemplo 2: sueldo bruto de $9,500 con subsidio al empleo</h2>
+    <p>Datos: sueldo mensual bruto de $9,500, 0 años cumplidos y periodo de febrero a diciembre de 2026.</p>
+    <ol>
+      <li><strong>ISR causado.</strong> $9,500 cae en el renglón que inicia en $7,168.52, con cuota fija de $420.95 y 10.88% sobre el excedente. El excedente es $9,500 − $7,168.52 = $2,331.48, y el impuesto marginal es $2,331.48 × 10.88% = $253.67. ISR causado: $420.95 + $253.67 = $674.62.</li>
+      <li><strong>Subsidio aplicado.</strong> $9,500 no rebasa $11,492.66, así que corresponde el subsidio de $535.65. Como es menor que el ISR causado, se aplica completo.</li>
+      <li><strong>ISR retenido.</strong> $674.62 − $535.65 = $138.97.</li>
+      <li><strong>IMSS obrero estimado.</strong> El salario diario es $9,500 ÷ 30 = $316.67 y el SDI es $316.67 × 1.049315 = $332.28. Como el SDI no supera 3 UMA ($351.93), solo se aplica el 2.375%: $332.28 × 30.4 × 2.375% = $239.91.</li>
+      <li><strong>Sueldo neto.</strong> $9,500 − $138.97 − $239.91 = <strong>$9,121.12</strong>.</li>
+    </ol>
+    <p>Si el mismo cálculo se hace con el periodo de enero de 2026, el subsidio es $536.21, el ISR retenido baja a $138.41 y el neto queda en $9,121.68.</p>
+
+    <h2>Ejemplo 3: ¿qué bruto necesito para recibir $15,000 netos?</h2>
+    <p>Datos: sueldo neto mensual deseado de $15,000, 0 años cumplidos y periodo de febrero a diciembre de 2026. La herramienta encuentra un bruto mínimo estimado de <strong>$17,278.07</strong>. Así se comprueba:</p>
+    <ol>
+      <li><strong>ISR causado.</strong> $17,278.07 cae en el renglón que inicia en $14,644.65, con cuota fija de $1,339.14 y 17.92% sobre el excedente. El excedente es $2,633.42 y el impuesto marginal es $2,633.42 × 17.92% = $471.91. ISR causado: $1,339.14 + $471.91 = $1,811.05. No hay subsidio porque el bruto supera el límite.</li>
+      <li><strong>IMSS obrero estimado.</strong> $467.02, con un SDI estimado de $604.34.</li>
+      <li><strong>Sueldo neto.</strong> $17,278.07 − $1,811.05 − $467.02 = $15,000.00.</li>
+    </ol>
+
+    <h2>Por qué tu recibo de nómina puede ser distinto</h2>
+    <ul>
+      <li>Tu patrón puede usar un factor de integración mayor si te da más días de aguinaldo, más días de vacaciones o una prima vacacional superior al 25%.</li>
+      <li>El recibo puede incluir descuentos que esta calculadora no considera, como crédito Infonavit, FONACOT, pensión alimenticia, préstamos, faltas o incapacidades.</li>
+      <li>También puede haber percepciones adicionales, como bonos, vales o fondo de ahorro, con reglas fiscales propias.</li>
+      <li>Si el periodo de pago no es mensual, la retención de ISR se calcula con la tarifa del periodo correspondiente.</li>
+      <li>El IMSS se muestra como estimación con prestaciones mínimas de ley; el caso de quien gana exactamente el salario mínimo, cuya cuota obrera cubre el patrón, no se activa automáticamente.</li>
+    </ul>
+
     <h2>Fuentes oficiales</h2><ul class="source-list"><li><a href="https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/normatividad_rmf_rgce2026.html" rel="noopener noreferrer">SAT · RMF y Anexo 8 de 2026 ↗</a></li><li><a href="https://www.dof.gob.mx/nota_detalle.php?codigo=5777649&fecha=31/12/2025" rel="noopener noreferrer">DOF · Subsidio al empleo 2026 ↗</a></li><li><a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/LSS.pdf" rel="noopener noreferrer">Ley del Seguro Social ↗</a></li><li><a href="https://www.inegi.org.mx/temas/uma/" rel="noopener noreferrer">INEGI · UMA 2026 ↗</a></li></ul>
   </section>
+  <section class="content-card">
+    <h2>Preguntas frecuentes</h2>
+    <h3>¿Cuál es la diferencia entre sueldo bruto y sueldo neto?</h3>
+    <p>El sueldo bruto es lo que se pacta antes de descuentos. El sueldo neto es lo que recibes después de restar el ISR retenido y la cuota obrera del IMSS. Esta calculadora estima ambos sentidos: del bruto al neto y del neto deseado al bruto mínimo.</p>
+    <h3>¿Qué es el subsidio al empleo y quién lo recibe?</h3>
+    <p>Es un beneficio que reduce el ISR de trabajadores con ingresos mensuales de hasta $11,492.66. En esta herramienta es de $536.21 en enero de 2026 y de $535.65 de febrero a diciembre de 2026. Solo disminuye el ISR hasta cero; no se entrega como pago adicional cuando es mayor que el impuesto.</p>
+    <h3>¿Por qué se descuenta IMSS de mi sueldo?</h3>
+    <p>La cuota obrera es la parte de las aportaciones al Seguro Social que corresponde al trabajador. Aquí se estima con el salario diario integrado, que incluye la parte proporcional de aguinaldo y prima vacacional, y con las cuotas obreras comunes.</p>
+    <h3>¿Los años en la empresa cambian mi sueldo neto?</h3>
+    <p>Sí, un poco. Con más años cumplidos aumentan los días de vacaciones, sube el factor de integración y, con él, el SDI y la cuota estimada del IMSS, siempre que no se alcance el tope de 25 UMA.</p>
+    <h3>¿La calculadora incluye descuentos de Infonavit o FONACOT?</h3>
+    <p>No. Solo resta el ISR retenido y el IMSS obrero estimado. Si tienes crédito de vivienda, FONACOT, pensión alimenticia u otros descuentos, tu neto real será menor que el estimado.</p>
+  </section>
 </main>
-<footer class="site-footer"><span>Estimaciones informativas; no sustituyen asesoría fiscal, contable o legal.</span><span class="footer-links"><a href="privacidad.html">Privacidad</a><a href="index.html">Inicio</a></span></footer>
+<footer class="site-footer"><span>Estimaciones informativas; no sustituyen asesoría fiscal, contable o legal.</span><span class="footer-links"><a href="acerca.html">Acerca de</a><a href="contacto.html">Contacto</a><a href="terminos.html">Términos</a><a href="privacidad.html">Privacidad</a><a href="index.html">Inicio</a></span></footer>
 </div>
 <noscript><div class="noscript">Esta calculadora necesita JavaScript para funcionar.</div></noscript>
 <script src="calc.js" defer></script><script src="ai-config.js" defer></script><script src="ai-assistant.js" defer></script>
