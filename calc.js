@@ -4,7 +4,13 @@ const UMA = 117.31;
 const UMA_MENSUAL = 3566.22;
 const UMA_MENSUAL_2025 = 3439.46;
 const SUBSIDIO_LIMITE = 11492.66;
-const SALARIO_MINIMO = { general: 315.04, frontera: 440.87 };
+// Salarios mínimos por año de la fecha de salida. 2027: DOF 21/12/2026, vigentes desde el 1/1/2027.
+const SALARIO_MINIMO_POR_ANIO = {
+  2026: { general: 315.04, frontera: 440.87 },
+  2027: { general: 348.12, frontera: 462.91 }
+};
+const ANIO_SALARIO_MINIMO_VIGENTE = 2027;
+const SALARIO_MINIMO = SALARIO_MINIMO_POR_ANIO[ANIO_SALARIO_MINIMO_VIGENTE];
 const ISR_MENSUAL_2026 = [
   [0.01, 844.59, 0.00, 1.92],
   [844.60, 7168.51, 16.22, 6.40],
@@ -196,6 +202,33 @@ function daysInYear(year) {
   return (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000;
 }
 
+function anioSalarioMinimo(fechaSalida) {
+  const anios = Object.keys(SALARIO_MINIMO_POR_ANIO).map(Number);
+  if (!fechaSalida) return ANIO_SALARIO_MINIMO_VIGENTE;
+  const anio = fechaSalida.getUTCFullYear();
+  if (SALARIO_MINIMO_POR_ANIO[anio]) return anio;
+  return anio < Math.min(...anios) ? Math.min(...anios) : ANIO_SALARIO_MINIMO_VIGENTE;
+}
+
+function salarioMinimoParaSalida(fechaSalida, area) {
+  const tabla = SALARIO_MINIMO_POR_ANIO[anioSalarioMinimo(fechaSalida)];
+  return tabla[area] || tabla.general;
+}
+
+const mxSinCentavos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+
+function actualizarOpcionesSalarioMinimo(fechaSalida) {
+  const select = $("f_area");
+  if (!select) return;
+  const anio = anioSalarioMinimo(fechaSalida);
+  const tabla = SALARIO_MINIMO_POR_ANIO[anio];
+  const nombres = { general: "Salario mínimo general", frontera: "Frontera norte" };
+  for (const opcion of Array.from(select.options || [])) {
+    if (!nombres[opcion.value]) continue;
+    opcion.textContent = nombres[opcion.value] + " " + anio + " · " + mxSinCentavos.format(tabla[opcion.value]);
+  }
+}
+
 function finiquito() {
   const sueldoMensual = num("f_sal");
   const diario = sueldoMensual / 30;
@@ -203,6 +236,7 @@ function finiquito() {
   const salida = parseDate("f_sali");
   const result = $("f_res");
 
+  actualizarOpcionesSalarioMinimo(salida);
   if (!ingreso || !salida || salida < ingreso) {
     result.innerHTML = `<div class="result-error">Elige fechas válidas de ingreso y salida.</div>`;
     return;
@@ -250,7 +284,7 @@ function finiquito() {
 
   const factor = 1 + agDias / 365 + (vacAnuales * (primaPct / 100) / 365);
   const salarioIntegrado = diario * factor;
-  const salarioMinimo = SALARIO_MINIMO[area] || SALARIO_MINIMO.general;
+  const salarioMinimo = salarioMinimoParaSalida(salida, area);
   const basePrimaAntiguedad = Math.min(diario, 2 * salarioMinimo);
   const primaAntiguedad = basePrimaAntiguedad * 12 * aniosFraccion;
 
@@ -351,6 +385,10 @@ const CMX_CORE = {
   UMA_MENSUAL_2025,
   SUBSIDIO_LIMITE,
   SALARIO_MINIMO,
+  SALARIO_MINIMO_POR_ANIO,
+  ANIO_SALARIO_MINIMO_VIGENTE,
+  anioSalarioMinimo,
+  salarioMinimoParaSalida,
   ISR_MENSUAL_2026,
   round2,
   isrMensual,
