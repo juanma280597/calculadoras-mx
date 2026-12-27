@@ -6,6 +6,7 @@ const UMA_MENSUAL_2025 = 3439.46;
 const SUBSIDIO_LIMITE = 11492.66;
 // Salarios mínimos por año de la fecha de salida. 2027: DOF 21/12/2026, vigentes desde el 1/1/2027.
 const SALARIO_MINIMO_POR_ANIO = {
+  2025: { general: 278.80, frontera: 419.88 },
   2026: { general: 315.04, frontera: 440.87 },
   2027: { general: 348.12, frontera: 462.91 }
 };
@@ -203,16 +204,13 @@ function daysInYear(year) {
 }
 
 function anioSalarioMinimo(fechaSalida) {
-  const anios = Object.keys(SALARIO_MINIMO_POR_ANIO).map(Number);
-  if (!fechaSalida) return ANIO_SALARIO_MINIMO_VIGENTE;
-  const anio = fechaSalida.getUTCFullYear();
-  if (SALARIO_MINIMO_POR_ANIO[anio]) return anio;
-  return anio < Math.min(...anios) ? Math.min(...anios) : ANIO_SALARIO_MINIMO_VIGENTE;
+  const anio = fechaSalida?.getUTCFullYear();
+  return SALARIO_MINIMO_POR_ANIO[anio] ? anio : null;
 }
 
 function salarioMinimoParaSalida(fechaSalida, area) {
   const tabla = SALARIO_MINIMO_POR_ANIO[anioSalarioMinimo(fechaSalida)];
-  return tabla[area] || tabla.general;
+  return tabla ? (tabla[area] || tabla.general) : null;
 }
 
 const mxSinCentavos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
@@ -225,7 +223,9 @@ function actualizarOpcionesSalarioMinimo(fechaSalida) {
   const nombres = { general: "Salario mínimo general", frontera: "Frontera norte" };
   for (const opcion of Array.from(select.options || [])) {
     if (!nombres[opcion.value]) continue;
-    opcion.textContent = nombres[opcion.value] + " " + anio + " · " + mxSinCentavos.format(tabla[opcion.value]);
+    opcion.textContent = tabla
+      ? nombres[opcion.value] + " " + anio + " · " + mxSinCentavos.format(tabla[opcion.value])
+      : nombres[opcion.value] + (fechaSalida ? " · sin dato para " + fechaSalida.getUTCFullYear() : "");
   }
 }
 
@@ -284,10 +284,6 @@ function finiquito() {
 
   const factor = 1 + agDias / 365 + (vacAnuales * (primaPct / 100) / 365);
   const salarioIntegrado = diario * factor;
-  const salarioMinimo = salarioMinimoParaSalida(salida, area);
-  const basePrimaAntiguedad = Math.min(diario, 2 * salarioMinimo);
-  const primaAntiguedad = basePrimaAntiguedad * 12 * aniosFraccion;
-
   if (tipo === "d") {
     const tresMeses = salarioIntegrado * 90;
     total += tresMeses;
@@ -298,10 +294,16 @@ function finiquito() {
       total += veinte;
       detalle.push(["20 días por año (si aplican)", money(veinte)]);
     }
+  }
 
-    total += primaAntiguedad;
-    detalle.push(["Prima de antigüedad", money(primaAntiguedad)]);
-  } else if (aniosCumplidos >= 15) {
+  if (tipo === "d" || aniosCumplidos >= 15) {
+    const salarioMinimo = salarioMinimoParaSalida(salida, area);
+    if (salarioMinimo === null) {
+      result.innerHTML = `<div class="result-error">No hay datos de salario mínimo para ${anioSalida}. Sin ese dato no podemos estimar la prima de antigüedad ni el total.</div>`;
+      return;
+    }
+    const basePrimaAntiguedad = Math.min(diario, 2 * salarioMinimo);
+    const primaAntiguedad = basePrimaAntiguedad * 12 * aniosFraccion;
     total += primaAntiguedad;
     detalle.push(["Prima de antigüedad", money(primaAntiguedad)]);
   }
