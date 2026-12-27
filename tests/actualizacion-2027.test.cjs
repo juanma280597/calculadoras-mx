@@ -25,8 +25,8 @@ test('el salario mínimo del tope de prima de antigüedad depende del año de sa
   assert.equal(c.salarioMinimoParaSalida(d('2027-01-01'), 'general'), 348.12);
   assert.equal(c.salarioMinimoParaSalida(d('2027-01-01'), 'frontera'), 462.91);
   assert.equal(c.salarioMinimoParaSalida(d('2027-06-15'), 'otra'), 348.12);
-  assert.equal(c.salarioMinimoParaSalida(d('2025-05-01'), 'general'), 315.04);
-  assert.equal(c.salarioMinimoParaSalida(null, 'general'), 348.12);
+  assert.equal(c.salarioMinimoParaSalida(d('2025-05-01'), 'general'), 278.80);
+  assert.equal(c.salarioMinimoParaSalida(null, 'general'), null);
 });
 
 // Ejecuta calc.js dentro de un DOM mínimo para probar el finiquito de punta a punta.
@@ -113,4 +113,35 @@ test('el selector de subsidio no promete una cuota 2027 aún no publicada', () =
   const html = leer('sueldo-neto.html');
   assert.doesNotMatch(html, /de 2027<\/option>/);
   assert.match(html, /Enero de 2026 \(cuota especial\)/);
+});
+
+test('despido en 2025 aplica el doble del mínimo de la zona solo si se supera', () => {
+  for (const [area, tope] of [['general', 557.60], ['frontera', 839.76]]) {
+    for (const sueldo of [9000, 30000]) {
+      const { html, opciones } = correrFiniquito({ tipo: 'd', sueldo, area, ingreso: '2015-01-01', salida: '2025-01-01' });
+      const prima = Math.min(sueldo / 30, tope) * 12 * (3654 / 365.2425);
+      assert.equal(pesos(fila(html, 'Prima de antigüedad')), Number(prima.toFixed(2)));
+      assert.match(opciones[0].textContent, /2025 · \$278\.80/);
+      assert.match(opciones[1].textContent, /2025 · \$419\.88/);
+    }
+  }
+  assert.equal(c.salarioMinimoParaSalida(new Date('2025-12-31'), 'frontera'), 419.88);
+  assert.equal(c.salarioMinimoParaSalida(new Date('2026-01-01'), 'general'), 315.04);
+  assert.equal(c.salarioMinimoParaSalida(new Date('2027-12-31'), 'general'), 348.12);
+});
+
+test('sin tabla solo se omite el total si corresponde prima', () => {
+  for (const salida of ['2024-12-31', '2028-01-01']) {
+    const datos = { sueldo: 30000, area: 'general', salida };
+    for (const tipo of ['d', 'r']) {
+      const { html, opciones } = correrFiniquito({ ...datos, tipo, ingreso: '2000-01-01' });
+      assert.match(html, /salario mínimo/);
+      assert.ok(html.includes(salida.slice(0, 4)));
+      assert.doesNotMatch(html, /class="big"|Total finiquito/);
+      for (const opcion of opciones) assert.doesNotMatch(opcion.textContent, /\$/);
+    }
+    const { html } = correrFiniquito({ ...datos, tipo: 'r', ingreso: '2020-01-01' });
+    assert.match(html, /Total finiquito/);
+    assert.doesNotMatch(html, /Prima de antigüedad/);
+  }
 });

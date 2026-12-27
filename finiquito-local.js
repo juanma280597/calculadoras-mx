@@ -7,7 +7,7 @@
     if (!help.open) return;
     const total = result.querySelector(".big");
     if (!total) {
-      explanation.textContent = "Elige fechas válidas de ingreso y salida.";
+      explanation.textContent = result.querySelector(".result-error")?.textContent || "Elige fechas válidas de ingreso y salida.";
       return;
     }
     if (!document.getElementById("f_sal").value) {

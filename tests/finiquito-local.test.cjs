@@ -5,13 +5,16 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(require.resolve('../finiquito-local.js'), 'utf8');
 
-function loadExplanation(salary, total) {
+function loadExplanation(salary, total, error) {
   const fields = {
     f_help: { open: true, addEventListener() {} },
     f_explanation: { textContent: 'Completa los datos' },
     f_sal: { value: salary },
     f_res: {
-      querySelector: selector => selector === '.big' && total ? { textContent: total } : null,
+      querySelector(selector) {
+        const textContent = selector === '.big' ? total : selector === '.result-error' ? error : null;
+        return textContent ? { textContent } : null;
+      },
       querySelectorAll: () => [{ cells: [{ textContent: 'Aguinaldo proporcional' }, { textContent: '$0.00' }] }]
     }
   };
@@ -45,4 +48,11 @@ test('prioriza el error de fechas cuando no hay total', () => {
   refresh();
   assert.match(explanation.textContent, /fechas/);
   assert.doesNotMatch(explanation.textContent, /sueldo/);
+});
+
+test('el detalle reproduce el aviso de salario mínimo sin atribuirlo a fechas inválidas', () => {
+  const aviso = 'No hay datos de salario mínimo para 2028.';
+  const { explanation, refresh } = loadExplanation('30000', null, aviso);
+  refresh();
+  assert.equal(explanation.textContent, aviso);
 });
