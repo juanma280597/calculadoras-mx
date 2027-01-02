@@ -132,3 +132,46 @@ test('la página RESICO tiene SEO básico y está enlazada desde portada y sitem
   const js = fs.readFileSync(path.join(root, 'resico.js'), 'utf8');
   assert.doesNotMatch(js + html, /AIza|api[_-]?key/i);
 });
+
+function resultadoVisible(mes, acumulado) {
+  const campos = { r_mes: { value: mes }, r_pm: { value: '0' }, r_acum: { value: acumulado }, r_res: {} };
+  const document = { getElementById: id => campos[id], addEventListener() {} };
+  const js = fs.readFileSync(path.join(__dirname, '..', 'resico.js'), 'utf8');
+  require('node:vm').runInNewContext(js, { document });
+  return campos.r_res.innerHTML;
+}
+
+test('solo informa margen con acumulado válido dentro del límite', () => {
+  assert.equal(r.calcularResicoMensual({ ingresosMes: 20000 }).margenTope, null);
+  assert.doesNotMatch(resultadoVisible('20000', ''), /Margen/);
+  assert.match(resultadoVisible('20000', '20000'), /4,980,000\.00/);
+  assert.match(resultadoVisible('20000', '5000000'), /Margen[^<]*<\/td><td[^>]*>\$0\.00/);
+});
+
+test('al cruzar este mes conserva la tasa mensual incluso si antes estaba justo en el límite', () => {
+  for (const total of ['5010000', '5020000']) {
+    const html = resultadoVisible('20000', total);
+    assert.match(html, /mes siguiente/);
+    assert.match(html, /1\.00%/);
+    assert.match(html, /\$200\.00/);
+    assert.doesNotMatch(html, /2\.5|Margen/);
+  }
+});
+
+for (const [mes, total, aviso] of [
+  ['20000', '10000', /debe incluir/],
+  ['20000', '5030000', /antes de este mes/],
+  ['20000', '5020000.01', /antes de este mes/],
+  ['5000000.01', '', /tabla mensual/]
+]) {
+  test(`sin estimación para mes ${mes} y acumulado ${total || 'omitido'}`, () => {
+    const html = resultadoVisible(mes, total);
+    assert.match(html, aviso);
+    assert.doesNotMatch(html, /Margen|%|a pagar|a favor|ISR determinado/i);
+    const a = r.calcularResicoMensual({ ingresosMes: mes, acumuladoAnio: total });
+    assert.ok(a.error);
+    for (const campo of ['tasa', 'isrDeterminado', 'isrAPagar', 'saldoAFavor', 'margenTope']) {
+      assert.equal(a[campo], undefined);
+    }
+  });
+}

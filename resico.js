@@ -41,38 +41,52 @@ function tramoResico(ingresos, tabla) {
 function calcularResicoMensual({ ingresosMes, ingresosPersonasMorales = 0, acumuladoAnio = null }) {
   const mes = Math.max(0, Number(ingresosMes) || 0);
   const morales = Math.max(0, Number(ingresosPersonasMorales) || 0);
-  const acumuladoCapturado = acumuladoAnio === null || acumuladoAnio === undefined || acumuladoAnio === "" ? null : Math.max(0, Number(acumuladoAnio) || 0);
+  const acumuladoCapturado = acumuladoAnio === null || acumuladoAnio === undefined || acumuladoAnio === "" ? null : Number(acumuladoAnio);
 
   if (morales > mes) {
     return { error: "Los ingresos cobrados a personas morales no pueden ser mayores que los ingresos cobrados del mes." };
   }
 
+  if (acumuladoCapturado !== null && (!Number.isFinite(acumuladoCapturado) || acumuladoCapturado < mes)) {
+    return {
+      acumuladoMenorQueMes: acumuladoCapturado < mes,
+      error: "Revisa el acumulado del año. Debe ser un monto válido y debe incluir los ingresos de este mes."
+    };
+  }
+
   const tramo = tramoResico(mes, RESICO_2027.tablaMensual);
-  const tasa = tramo ? tramo.tasa : 0.025;
+  const tope = RESICO_2027.topeAnual;
+  // Art. 113-E: el cambio de régimen surte efecto desde el mes siguiente al cruce.
+  const rebasadoAntes = acumuladoCapturado !== null && roundResico(acumuladoCapturado - mes) > tope;
+  if (!tramo || rebasadoAntes) {
+    const avisos = [];
+    if (rebasadoAntes) avisos.push("El acumulado ya superaba $5,000,000 antes de este mes. RESICO dejó de aplicar desde el mes siguiente al cruce (art. 113-E).");
+    if (!tramo) avisos.push("Los ingresos del mes exceden el último tramo de la tabla mensual del art. 113-E ($5,000,000).");
+    return { rebasaTope: true, fueraDeTabla: !tramo, error: avisos.join(" ") + " No se estima ISR RESICO para este mes." };
+  }
+
+  const tasa = tramo.tasa;
   const isrDeterminado = roundResico(mes * tasa);
   const retencion = roundResico(morales * RESICO_2027.tasaRetencionPM);
   const diferencia = roundResico(isrDeterminado - retencion);
 
-  // El acumulado del año incluye el mes que se calcula. Si no se captura, se usa el mes como mínimo.
-  const acumulado = acumuladoCapturado === null ? mes : acumuladoCapturado;
-  const acumuladoMenorQueMes = acumuladoCapturado !== null && acumuladoCapturado < mes;
-  const rebasaTope = acumulado > RESICO_2027.topeAnual || mes > RESICO_2027.topeAnual;
+  const rebasaTope = acumuladoCapturado !== null && acumuladoCapturado > tope;
 
   return {
     ingresosMes: roundResico(mes),
     ingresosPersonasMorales: roundResico(morales),
     tramo,
-    fueraDeTabla: tramo === null,
+    fueraDeTabla: false,
     tasa,
     isrDeterminado,
     retencion,
     isrAPagar: Math.max(0, diferencia),
     saldoAFavor: diferencia < 0 ? roundResico(-diferencia) : 0,
     acumuladoCapturado,
-    acumulado: roundResico(acumulado),
-    acumuladoMenorQueMes,
+    acumulado: acumuladoCapturado,
+    acumuladoMenorQueMes: false,
     rebasaTope,
-    margenTope: roundResico(Math.max(0, RESICO_2027.topeAnual - acumulado))
+    margenTope: acumuladoCapturado === null || rebasaTope ? null : roundResico(tope - acumuladoCapturado)
   };
 }
 
@@ -117,6 +131,13 @@ if (typeof document !== "undefined") {
   function renderResico() {
     const out = $r("r_res");
     if (!out) return;
+    if (["r_mes", "r_pm", "r_acum"].some(id => {
+      const campo = $r(id);
+      return campo.validity?.badInput || Number(campo.value) < 0;
+    })) {
+      out.innerHTML = '<div class="result-error">Revisa los importes. Usa números iguales o mayores que cero.</div>';
+      return;
+    }
     const mes = num("r_mes");
     if (mes === null) {
       out.innerHTML = '<p class="result-note">Captura los ingresos cobrados del mes (sin IVA) para ver el ISR estimado.</p>';
@@ -135,8 +156,8 @@ if (typeof document !== "undefined") {
     const big = r.saldoAFavor > 0 ? r.saldoAFavor : r.isrAPagar;
     const rows = [
       ["Ingresos del mes (sin IVA)", money(r.ingresosMes)],
-      ["Tramo mensual (art. 113-E)", r.fueraDeTabla ? "Más de " + money(RESICO_2027.topeAnual) : rangoTramo(r.tramo)],
-      ["Tasa aplicada", pct(r.tasa) + (r.fueraDeTabla ? " (referencia)" : "")],
+      ["Tramo mensual (art. 113-E)", rangoTramo(r.tramo)],
+      ["Tasa aplicada", pct(r.tasa)],
       ["ISR determinado del mes", money(r.isrDeterminado)],
       ["Cobrado a personas morales", money(r.ingresosPersonasMorales)],
       ["Retención personas morales (1.25%)", (r.retencion > 0 ? "−" : "") + money(r.retencion)],
@@ -144,14 +165,15 @@ if (typeof document !== "undefined") {
     ];
     if (r.acumuladoCapturado !== null) {
       rows.push(["Acumulado del año", money(r.acumulado)]);
-      if (!r.rebasaTope) rows.push(["Margen antes del tope de $5,000,000", money(r.margenTope)]);
+      if (r.margenTope !== null) rows.push(["Margen antes del tope de $5,000,000", money(r.margenTope)]);
     }
     const notas = [];
-    if (r.rebasaTope) {
-      notas.push("<strong>Atención:</strong> los ingresos rebasan el tope de $5,000,000 del RESICO. Conforme al art. 113-E, el régimen deja de aplicar a partir del mes siguiente a aquel en que se rebasa, y los pagos de los meses transcurridos se consideran definitivos. La cifra mostrada es solo una referencia con la tasa de 2.5%.");
-    }
-    if (r.acumuladoMenorQueMes) {
-      notas.push("<strong>Revisa:</strong> el acumulado del año es menor que los ingresos del mes. El acumulado debe incluir el mes que calculas.");
+    if (r.acumuladoCapturado === null) {
+      notas.push("Sin el acumulado del año no se puede verificar el tope anual.");
+    } else if (r.rebasaTope) {
+      notas.push("<strong>Atención:</strong> este mes rebasaste el tope de $5,000,000. La estimación usa la tasa del mes. RESICO deja de aplicar a partir del mes siguiente (art. 113-E).");
+    } else if (r.margenTope === 0) {
+      notas.push("Alcanzaste el tope anual de $5,000,000 sin rebasarlo.");
     }
     if (r.saldoAFavor > 0) {
       notas.push("La retención de 1.25% es mayor que el ISR determinado porque la tasa del mes es de 1.00% o 1.10%. Revisa con tu contador cómo se acredita la diferencia.");
